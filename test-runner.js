@@ -145,8 +145,42 @@ const testSuites = [
     tests: [
       [
         '# Title\n\n**Bold** with `code` and [link](url).\n\n- Item 1\n- Item 2',
-        'h1. Title\n\n\n*Bold* with @code@ and "link":url.\n* Item 1\n* Item 2'
+        'h1. Title\n\n*Bold* with @code@ and "link":url.\n\n* Item 1\n* Item 2'
       ],
+    ]
+  },
+  {
+    // Textile only recognises block elements when they are separated
+    // from surrounding text by a blank line.
+    suite: 'Block spacing',
+    tests: [
+      ['Intro\n# Title\nText', 'Intro\n\nh1. Title\n\nText'],
+      ['# One\n## Two', 'h1. One\n\nh2. Two'],
+      ['Intro:\n- a\n- b\nAfter', 'Intro:\n\n* a\n* b\n\nAfter'],
+      ['Intro:\n1. a\n2. b\nAfter', 'Intro:\n\n# a\n# b\n\nAfter'],
+      ['- a\n  - b\n- c', '* a\n** b\n* c'],
+      ['Text\n> quote\nMore', 'Text\n\nbq. quote\n\nMore'],
+      ['> one\n> two', 'bq. one\n\nbq. two'],
+      ['Text\n| A | B |\n|---|---|\n| 1 | 2 |\nAfter', 'Text\n\n|_. A|_. B|\n|1|2|\n\nAfter'],
+      ['Text\n```\ncode\n```\nAfter', 'Text\n\nbc. code\n\nAfter'],
+      ['```\nline 1\nline 2\n```', 'bc. line 1\nline 2'],
+      ['[^1]: one\n[^2]: two', 'fn1. one\n\nfn2. two'],
+      ['Line one\nLine two', 'Line one\nLine two'],
+      ['A\n\n\n\nB', 'A\n\nB'],
+      [
+        'Einleitung\n## Überschrift\nAbsatz.\nListe:\n- eins\n- zwei\nText nach der Liste.\n### Nächste\n- a',
+        'Einleitung\n\nh2. Überschrift\n\nAbsatz.\nListe:\n\n* eins\n* zwei\n\nText nach der Liste.\n\nh3. Nächste\n\n* a'
+      ],
+    ]
+  },
+  {
+    // List indentation must not swallow preceding blank lines
+    suite: 'Blank lines before lists',
+    tests: [
+      ['Text\n\n- a', 'Text\n\n* a'],
+      ['Text\n\n\n- a', 'Text\n\n* a'],
+      ['Text\n\n\n1. a', 'Text\n\n# a'],
+      ['Text\n\n\n- [x] done', 'Text\n\n* {color:green}(/){color} done'],
     ]
   },
 ];

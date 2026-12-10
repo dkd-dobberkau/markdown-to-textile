@@ -20,21 +20,21 @@ class MarkdownToTextile {
       { pattern: /\x00([^\x00]+)\x00/g, replacement: '*$1*' },     // Placeholder -> Textile bold
 
       // Task lists (must come before general lists)
-      { pattern: /^(\s*)[-*] \[x\] (.+)$/gmi, replacement: (match, indent, text) => {
+      { pattern: /^([ \t]*)[-*] \[x\] (.+)$/gmi, replacement: (match, indent, text) => {
         const level = Math.floor(indent.length / 2) + 1;
         return '*'.repeat(level) + ' {color:green}(/){color} ' + text;
       }},
-      { pattern: /^(\s*)[-*] \[ \] (.+)$/gm, replacement: (match, indent, text) => {
+      { pattern: /^([ \t]*)[-*] \[ \] (.+)$/gm, replacement: (match, indent, text) => {
         const level = Math.floor(indent.length / 2) + 1;
         return '*'.repeat(level) + ' {color:red}(x){color} ' + text;
       }},
 
       // Lists (nested + flat)
-      { pattern: /^(\s*)[-*] (.+)$/gm, replacement: (match, indent, text) => {
+      { pattern: /^([ \t]*)[-*] (.+)$/gm, replacement: (match, indent, text) => {
         const level = Math.floor(indent.length / 2) + 1;
         return '*'.repeat(level) + ' ' + text;
       }},
-      { pattern: /^(\s*)(\d+)\. (.+)$/gm, replacement: (match, indent, num, text) => {
+      { pattern: /^([ \t]*)(\d+)\. (.+)$/gm, replacement: (match, indent, num, text) => {
         const level = Math.floor(indent.length / 2) + 1;
         return '#'.repeat(level) + ' ' + text;
       }},
@@ -77,7 +77,9 @@ class MarkdownToTextile {
       { pattern: /~~(.+?)~~/g, replacement: '-$1-' },
       
       // Tables - match consecutive lines starting and ending with |
-      { pattern: /(?:^\|.+\|$\n?)+/gm, replacement: (match) => this.convertTable(match) },
+      // (keep the trailing newline the pattern consumed, so the next line stays separate)
+      { pattern: /(?:^\|.+\|$\n?)+/gm, replacement: (match) =>
+        this.convertTable(match) + (match.endsWith('\n') ? '\n' : '') },
     ];
   }
   
@@ -175,7 +177,79 @@ class MarkdownToTextile {
       textileText = textileText.replace(rule.pattern, rule.replacement);
     });
 
-    return textileText;
+    return this.separateBlocks(textileText);
+  }
+
+  /**
+   * Classify a converted Textile line by its block type.
+   * @param {string} line - A single line of Textile output
+   * @return {string} - One of: blank, heading, list, quote, code, table,
+   *                    footnote, definition, text
+   */
+  static blockType(line) {
+    if (line.trim() === '') return 'blank';
+    if (/^h[1-6]\. /.test(line)) return 'heading';
+    if (/^[*#]+ /.test(line)) return 'list';
+    if (/^bq(\(\d+\))?\. /.test(line)) return 'quote';
+    if (/^bc(\([^)]*\))?\. /.test(line)) return 'code';
+    if (/^\|.*\|\s*$/.test(line)) return 'table';
+    if (/^fn\d+\. /.test(line)) return 'footnote';
+    if (/^- .+ := /.test(line)) return 'definition';
+    return 'text';
+  }
+
+  /**
+   * Block types where every line is its own block. Two adjacent lines of
+   * these types still need a blank line between them, otherwise Textile
+   * merges the second line into the first block.
+   */
+  static SINGLE_LINE_BLOCKS = ['heading', 'quote', 'footnote'];
+
+  /**
+   * Ensure Textile block elements are surrounded by blank lines.
+   *
+   * Textile only recognises headings, lists, quotes, code blocks, tables
+   * and footnotes when they start a new paragraph. Markdown does not need
+   * the blank line, so converted text like "Intro\n* item\nNext" would
+   * render as one paragraph. Consecutive list items, table rows and
+   * definition lines stay together; the lines of a code block are never
+   * split. Runs of blank lines are collapsed to one.
+   *
+   * @param {string} textile - Converted Textile text
+   * @return {string} - Textile text with blank lines between blocks
+   */
+  separateBlocks(textile) {
+    const output = [];
+    let previousType = 'blank';
+    let insideCodeBlock = false;
+
+    textile.split('\n').forEach(line => {
+      let type = MarkdownToTextile.blockType(line);
+
+      // Lines after "bc." belong to the code block until the next blank line
+      if (insideCodeBlock && type !== 'blank') {
+        output.push(line);
+        return;
+      }
+      insideCodeBlock = type === 'code';
+
+      if (type === 'blank') {
+        if (previousType !== 'blank') output.push('');
+        previousType = 'blank';
+        return;
+      }
+
+      const needsSeparator = previousType !== 'blank' && (
+        type !== previousType ||
+        MarkdownToTextile.SINGLE_LINE_BLOCKS.includes(type)
+      );
+      if (needsSeparator) output.push('');
+
+      output.push(line);
+      previousType = type;
+    });
+
+    return output.join('\n');
   }
 }
 

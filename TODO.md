@@ -53,9 +53,15 @@
 - [x] Conversion-History im Popup (max 10, Dropdown zum Wiederherstellen)
 - [x] Visuelles Feedback (Button-Flash-Animation bei Aktionen)
 
+### Offen (beim Testen aufgefallen)
+- [ ] Inhalt von Code-Blöcken wird mitkonvertiert (Header-/Listenregeln laufen vor der Code-Block-Regel)
+- [ ] Code-Blöcke mit Leerzeilen brauchen `bc..` statt `bc.`
+
 ---
 
 ## Bereits erledigt
+- [x] Leerzeilen um Textile-Blöcke (Headlines, Listen, Zitate, Code, Tabellen, Fußnoten)
+- [x] Listen-Regex verschluckt keine Leerzeilen mehr (`\s*` -> `[ \t]*`)
 - [x] Newlines nach Textile-Headlines
 - [x] Tabellen-Konvertierung vollstaendig implementiert
 - [x] Code-Blocks generieren Textile `bc.` statt HTML
