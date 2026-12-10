@@ -1,17 +1,18 @@
 {
   "name": "markdown-to-textile-converter",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Browser extension that converts Markdown text to Textile format",
   "scripts": {
     "build": "node build.js",
     "build:patch": "node build.js --patch",
-    "build:minor": "node build.js --minor", 
+    "build:minor": "node build.js --minor",
     "build:major": "node build.js --major",
     "test": "node test-runner.js",
     "test:interactive": "node test-runner.js --interactive",
     "lint": "web-ext lint --source-dir=./markdown-to-textile",
     "start": "web-ext run --source-dir=./markdown-to-textile",
-    "package": "web-ext build --source-dir=./markdown-to-textile --artifacts-dir=./markdown-to-textile/web-ext-artifacts --overwrite-dest"
+    "package": "web-ext build --source-dir=./markdown-to-textile --artifacts-dir=./web-ext-artifacts --overwrite-dest",
+    "sign": "node --env-file=.env node_modules/web-ext/bin/web-ext.js sign --source-dir=./markdown-to-textile --artifacts-dir=./web-ext-artifacts --channel=unlisted"
   },
   "keywords": [
     "markdown",
@@ -21,9 +22,11 @@
     "webextension"
   ],
   "author": "",
-  "license": "MIT",
-  "devDependencies": {},
+  "license": "MPL-2.0",
+  "devDependencies": {
+    "web-ext": "^10.6.0"
+  },
   "engines": {
-    "node": ">=14.0.0"
+    "node": ">=20.6.0"
   }
 }

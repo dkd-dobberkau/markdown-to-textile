@@ -1,10 +1,13 @@
 # CLAUDE.md - Guidelines for Markdown to Textile Converter
 
 ## Build Commands
-- `npm install -g web-ext` - Install web-ext tool
-- `web-ext lint` - Validate extension
-- `web-ext build` - Package extension
-- `web-ext run` - Run extension in Firefox for testing
+- `npm install` - Install local web-ext (do not rely on a global install)
+- `npm test` - Run converter unit tests
+- `npm run lint` - Validate extension
+- `npm run package` - Package extension into `web-ext-artifacts/`
+- `npm start` - Run extension in Firefox for testing
+- `npm run sign` - Sign as Unlisted on AMO (reads API keys from `.env`, see `.env.example`)
+- `npm run build:patch|minor|major` - Bump version in manifest.json + package.json, lint, package
 
 ## Code Style Guidelines
 - **JavaScript Version**: ES6+ vanilla JavaScript with browser compatibility

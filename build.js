@@ -10,7 +10,8 @@ const path = require('path');
 const { execSync } = require('child_process');
 
 const MANIFEST_PATH = './markdown-to-textile/manifest.json';
-const BUILD_DIR = './markdown-to-textile/web-ext-artifacts';
+const BUILD_DIR = './web-ext-artifacts';
+const PACKAGE_PATH = './package.json';
 
 /**
  * Parse command line arguments
@@ -73,6 +74,11 @@ function updateManifest(newVersion) {
   manifest.version = newVersion;
   
   fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
+
+  // Keep package.json in sync with the manifest
+  const pkg = JSON.parse(fs.readFileSync(PACKAGE_PATH, 'utf8'));
+  pkg.version = newVersion;
+  fs.writeFileSync(PACKAGE_PATH, JSON.stringify(pkg, null, 2) + '\n');
   
   console.log(`✅ Version updated from ${oldVersion} to ${newVersion}`);
   return { oldVersion, newVersion };
@@ -84,7 +90,7 @@ function updateManifest(newVersion) {
 function runLint() {
   console.log('🔍 Running web-ext lint...');
   try {
-    execSync('web-ext lint --source-dir=./markdown-to-textile', { 
+    execSync('npx web-ext lint --source-dir=./markdown-to-textile', { 
       stdio: 'inherit',
       cwd: process.cwd()
     });
@@ -107,7 +113,7 @@ function buildExtension() {
   }
   
   try {
-    execSync('web-ext build --source-dir=./markdown-to-textile --artifacts-dir=./markdown-to-textile/web-ext-artifacts --overwrite-dest', {
+    execSync('npx web-ext build --source-dir=./markdown-to-textile --artifacts-dir=./web-ext-artifacts --overwrite-dest', {
       stdio: 'inherit',
       cwd: process.cwd()
     });
@@ -155,7 +161,7 @@ Examples:
   node build.js --version=2.5.3    # Set to 2.5.3
 
 Steps performed:
-  1. Update version in manifest.json
+  1. Update version in manifest.json and package.json
   2. Run web-ext lint validation
   3. Build extension package
   4. Create git tag (if in git repo)

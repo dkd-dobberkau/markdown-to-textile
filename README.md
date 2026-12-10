@@ -84,8 +84,8 @@ The project includes a comprehensive build script for version management and pac
 
 #### Quick Start
 ```bash
-# Install web-ext globally (if not already installed)
-npm install -g web-ext
+# Install dependencies (local web-ext)
+npm install
 
 # Build with patch version increment (1.0 → 1.0.1)
 npm run build
@@ -109,6 +109,7 @@ node build.js --version=2.5.3
 - `npm run lint` - Validate extension with web-ext lint
 - `npm run start` - Run extension in Firefox for testing
 - `npm run package` - Build package without version bump
+- `npm run sign` - Sign as Unlisted on addons.mozilla.org (API keys in `.env`, copy from `.env.example`)
 
 #### Build Process
 The build script automatically:
@@ -128,11 +129,11 @@ git push && git push --tags
 ```
 
 ### Manual Commands
-If you prefer to use web-ext directly:
+If you prefer to use web-ext directly (via the local install):
 ```bash
-web-ext lint --source-dir=./markdown-to-textile
-web-ext build --source-dir=./markdown-to-textile
-web-ext run --source-dir=./markdown-to-textile
+npx web-ext lint --source-dir=./markdown-to-textile
+npx web-ext build --source-dir=./markdown-to-textile
+npx web-ext run --source-dir=./markdown-to-textile
 ```
 
 ### Testing

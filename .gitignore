@@ -32,3 +32,16 @@ npm-debug.log*
 *.sublime-workspace
 *.komodoproject
 *.sw?
+
+# Build- und Signier-Artefakte
+web-ext-artifacts/
+*.zip
+*.xpi
+.amo-upload-uuid
+markdown-to-textile/.amo-upload-uuid
+
+# AMO API-Schlüssel
+.env
+
+# Playwright MCP temp
+.playwright-mcp/
