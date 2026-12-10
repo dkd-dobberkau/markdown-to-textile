@@ -6,7 +6,7 @@
 - `npm run lint` - Validate extension
 - `npm run package` - Package extension into `web-ext-artifacts/`
 - `npm start` - Run extension in Firefox for testing
-- `npm run sign` - Sign as Unlisted on AMO (reads API keys from `.env`, see `.env.example`)
+- `npm run sign` - Submit new version to the public AMO listing (channel listed, reads API keys from `.env`, see `.env.example`)
 - `npm run build:patch|minor|major` - Bump version in manifest.json + package.json, lint, package
 
 ## Code Style Guidelines

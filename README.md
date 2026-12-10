@@ -109,7 +109,7 @@ node build.js --version=2.5.3
 - `npm run lint` - Validate extension with web-ext lint
 - `npm run start` - Run extension in Firefox for testing
 - `npm run package` - Build package without version bump
-- `npm run sign` - Sign as Unlisted on addons.mozilla.org (API keys in `.env`, copy from `.env.example`)
+- `npm run sign` - Submit a new version to the public AMO listing (API keys in `.env`, copy from `.env.example`)
 
 #### Build Process
 The build script automatically:
