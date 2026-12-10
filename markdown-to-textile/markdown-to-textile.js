@@ -45,14 +45,7 @@ class MarkdownToTextile {
       // Links
       { pattern: /\[([^\]]+)\]\(([^)]+)\)/g, replacement: '"$1":$2' },
       
-      // Code blocks (must come before inline code)
-      { pattern: /```(\w+)?\n([\s\S]+?)\n```/gm, replacement: function(match, lang, code) {
-        if (lang) {
-          return `bc(${lang}). ${code.trim()}\n`;
-        } else {
-          return `bc. ${code.trim()}\n`;
-        }
-      }},
+      // Fenced code blocks are handled separately, see extractCodeBlocks()
 
       // Inline code
       { pattern: /`([^`]+)`/g, replacement: '@$1@' },
@@ -170,24 +163,65 @@ class MarkdownToTextile {
       throw new Error(`Input exceeds maximum length of ${MarkdownToTextile.MAX_INPUT_LENGTH} characters`);
     }
 
-    let textileText = markdownText;
+    // Take fenced code blocks out first, so no rule touches their content
+    const { text, codeBlocks } = this.extractCodeBlocks(markdownText);
+    let textileText = text;
 
     // Apply each conversion rule
     this.rules.forEach(rule => {
       textileText = textileText.replace(rule.pattern, rule.replacement);
     });
 
-    return this.separateBlocks(textileText);
+    textileText = this.separateBlocks(textileText);
+
+    return textileText.replace(
+      MarkdownToTextile.CODE_PLACEHOLDER,
+      (match, kind, index) => codeBlocks[Number(index)]
+    );
+  }
+
+  /**
+   * Placeholder line for an extracted code block: \x01C3\x01 for a normal
+   * block, \x01E3\x01 for an extended block (content with blank lines).
+   */
+  static CODE_PLACEHOLDER = /\x01([CE])(\d+)\x01/g;
+
+  /**
+   * Replace fenced code blocks with single-line placeholders and convert
+   * them to Textile. Content is kept verbatim (only leading blank lines
+   * and trailing whitespace are removed). Code containing blank lines
+   * becomes an extended block (bc..), because a plain bc. block ends at
+   * the first blank line.
+   *
+   * @param {string} markdownText - The markdown input
+   * @return {{text: string, codeBlocks: string[]}} - Input with
+   *         placeholders and the converted code blocks by index
+   */
+  extractCodeBlocks(markdownText) {
+    const codeBlocks = [];
+    const text = markdownText.replace(
+      /^```(\w+)?[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm,
+      (match, lang, code) => {
+        const content = code.replace(/^\n+/, '').replace(/\s+$/, '');
+        const extended = /\n[ \t]*\n/.test(content);
+        const signature = 'bc' + (lang ? `(${lang})` : '') + (extended ? '..' : '.');
+        codeBlocks.push(`${signature} ${content}`);
+        return `\x01${extended ? 'E' : 'C'}${codeBlocks.length - 1}\x01`;
+      }
+    );
+    return { text, codeBlocks };
   }
 
   /**
    * Classify a converted Textile line by its block type.
    * @param {string} line - A single line of Textile output
-   * @return {string} - One of: blank, heading, list, quote, code, table,
-   *                    footnote, definition, text
+   * @return {string} - One of: blank, code, extendedCode, heading, list,
+   *                    quote, table, footnote, definition, text
    */
   static blockType(line) {
     if (line.trim() === '') return 'blank';
+    if (/^\x01C\d+\x01$/.test(line)) return 'code';
+    if (/^\x01E\d+\x01$/.test(line)) return 'extendedCode';
     if (/^h[1-6]\. /.test(line)) return 'heading';
     if (/^[*#]+ /.test(line)) return 'list';
     if (/^bq(\(\d+\))?\. /.test(line)) return 'quote';
@@ -203,7 +237,13 @@ class MarkdownToTextile {
    * these types still need a blank line between them, otherwise Textile
    * merges the second line into the first block.
    */
-  static SINGLE_LINE_BLOCKS = ['heading', 'quote', 'footnote'];
+  static SINGLE_LINE_BLOCKS = ['heading', 'quote', 'footnote', 'code', 'extendedCode'];
+
+  /**
+   * Block types that do not end a preceding extended block (bc..). An
+   * empty "p." paragraph has to be inserted before them.
+   */
+  static NO_BLOCK_SIGNATURE = ['list', 'table', 'definition'];
 
   /**
    * Ensure Textile block elements are surrounded by blank lines.
@@ -212,8 +252,15 @@ class MarkdownToTextile {
    * and footnotes when they start a new paragraph. Markdown does not need
    * the blank line, so converted text like "Intro\n* item\nNext" would
    * render as one paragraph. Consecutive list items, table rows and
-   * definition lines stay together; the lines of a code block are never
-   * split. Runs of blank lines are collapsed to one.
+   * definition lines stay together. Runs of blank lines are collapsed to
+   * one.
+   *
+   * An extended code block (bc..) only ends at the next block signature,
+   * so the block following it is started explicitly: plain text gets a
+   * "p." prefix, lists and tables get an empty "p." paragraph before them.
+   *
+   * Code blocks are still placeholders at this point (see
+   * extractCodeBlocks), so their content is never split.
    *
    * @param {string} textile - Converted Textile text
    * @return {string} - Textile text with blank lines between blocks
@@ -221,29 +268,33 @@ class MarkdownToTextile {
   separateBlocks(textile) {
     const output = [];
     let previousType = 'blank';
-    let insideCodeBlock = false;
+    let afterExtendedCode = false;
 
     textile.split('\n').forEach(line => {
-      let type = MarkdownToTextile.blockType(line);
-
-      // Lines after "bc." belong to the code block until the next blank line
-      if (insideCodeBlock && type !== 'blank') {
-        output.push(line);
-        return;
-      }
-      insideCodeBlock = type === 'code';
+      const type = MarkdownToTextile.blockType(line);
 
       if (type === 'blank') {
-        if (previousType !== 'blank') output.push('');
+        if (output.length > 0 && output[output.length - 1] !== '') output.push('');
         previousType = 'blank';
         return;
       }
 
-      const needsSeparator = previousType !== 'blank' && (
+      const startsNewBlock = previousType === 'blank' ||
         type !== previousType ||
-        MarkdownToTextile.SINGLE_LINE_BLOCKS.includes(type)
-      );
-      if (needsSeparator) output.push('');
+        MarkdownToTextile.SINGLE_LINE_BLOCKS.includes(type);
+
+      if (startsNewBlock && output.length > 0 && output[output.length - 1] !== '') {
+        output.push('');
+      }
+
+      if (startsNewBlock && afterExtendedCode) {
+        if (type === 'text') {
+          line = 'p. ' + line;
+        } else if (MarkdownToTextile.NO_BLOCK_SIGNATURE.includes(type)) {
+          output.push('p. ', '');
+        }
+      }
+      if (startsNewBlock) afterExtendedCode = type === 'extendedCode';
 
       output.push(line);
       previousType = type;

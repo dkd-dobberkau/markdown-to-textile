@@ -174,6 +174,31 @@ const testSuites = [
     ]
   },
   {
+    // Code block content must be passed through unchanged
+    suite: 'Code block content',
+    tests: [
+      ['```\n# not a heading\n- not a list\n**not bold**\n```', 'bc. # not a heading\n- not a list\n**not bold**'],
+      ['```md\n> not a quote\n[not](a link)\n```', 'bc(md). > not a quote\n[not](a link)'],
+      ['```\n  indented\n```', 'bc.   indented'],
+      ['```\n| a | b |\n```', 'bc. | a | b |'],
+      ['# Title\n```\nx\n```\n- item', 'h1. Title\n\nbc. x\n\n* item'],
+    ]
+  },
+  {
+    // Code blocks with blank lines need Textile extended blocks (bc..),
+    // and a following plain paragraph must be started explicitly with "p."
+    suite: 'Code block with blank lines',
+    tests: [
+      ['```\na\n\nb\n```', 'bc.. a\n\nb'],
+      ['```js\na\n\nb\n```\nAfter', 'bc(js).. a\n\nb\n\np. After'],
+      ['```\na\n\nb\n```\n## Next', 'bc.. a\n\nb\n\nh2. Next'],
+      // lists and tables do not end an extended block, so an empty "p." does
+      ['```\na\n\nb\n```\n- item', 'bc.. a\n\nb\n\np. \n\n* item'],
+      ['```\na\n\nb\n```\n| x | y |\n|---|---|\n| 1 | 2 |', 'bc.. a\n\nb\n\np. \n\n|_. x|_. y|\n|1|2|'],
+      ['```\na\n\nb\n```', 'bc.. a\n\nb'],
+    ]
+  },
+  {
     // List indentation must not swallow preceding blank lines
     suite: 'Blank lines before lists',
     tests: [
